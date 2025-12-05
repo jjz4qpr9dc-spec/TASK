@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Головоломки</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+    background: #003d99;
+    color: white;
+    font-family: Arial, sans-serif;
+    text-align: center;
+  }
+  h2 { margin-top: 20px; }
+
+  .screen { display: none; padding: 15px; }
+  #menu { display: block; }
+
+  button {
+    padding: 15px 25px;
+    margin: 10px;
+    font-size: 20px;
+    border: none;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #003d99;
+    cursor: pointer;
+  }
+
+  /* Лабиринт */
+  #maze {
+    width: 90vw;
+    max-width: 300px;
+    height: 90vw;
+    max-height: 300px;
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    margin: 20px auto;
+    border: 3px solid white;
+  }
+  .cell { width: 100%; height: 100%; }
+  .wall { background: #1a1a1a; }
+  .player { background: #4da6ff; }
+  .exit { background: #33cc33; }
+
+  /* Стрелки управления */
+  #controls { margin-top: 20px; }
+  .arrow {
+    width: 60px; height: 60px;
+    background: white;
+    color: #003d99;
+    font-size: 30px;
+    border-radius: 10px;
+    margin: 5px;
+  }
+
+  /* Судоку */
+  table {
+    margin: 20px auto;
+    border-collapse: collapse;
+  }
+  td {
+    width: 55px; height: 55px;
+    border: 2px solid white;
+    font-size: 26px;
+  }
+  input {
+    width: 100%; height: 100%;
+    text-align: center;
+    font-size: 26px;
+    border: none;
+    outline: none;
+    background: #e6e6e6;
+    color: #003d99;
+  }
+
+  /* Весы */
+  .item {
+    font-size: 50px;
+    margin: 20px;
+    display: inline-block;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<!-- МЕНЮ -->
+<div id="menu" class="screen">
+  <h2>Выбери игру</h2>
+  <button onclick="openGame('mazeScreen')">Лабиринт</button>
+  <button onclick="openGame('sudokuScreen')">Мини-Судоку</button>
+  <button onclick="openGame('scaleScreen')">Весы</button>
+</div>
+
+<!-- ИГРА 1: ЛАБИРИНТ -->
+<div id="mazeScreen" class="screen">
+  <h2>Лабиринт</h2>
+  <div id="maze"></div>
+  <p id="mazeMsg"></p>
+
+  <!-- стрелки -->
+  <div id="controls">
+    <button class="arrow" onclick="move('up')">⬆️</button><br>
+    <button class="arrow" onclick="move('left')">⬅️</button>
+    <button class="arrow" onclick="move('down')">⬇️</button>
+    <button class="arrow" onclick="move('right')">➡️</button>
+  </div>
+
+  <button onclick="back()">Назад</button>
+</div>
+
+<!-- ИГРА 2: СУДОКУ -->
+<div id="sudokuScreen" class="screen">
+  <h2>Мини-Судоку 4×4</h2>
+
+  <table>
+    <tr>
+      <td><input></td><td><input></td><td>3</td><td><input></td>
+    </tr>
+    <tr>
+      <td>3</td><td><input></td><td><input></td><td><input></td>
+    </tr>
+    <tr>
+      <td><input></td><td>2</td><td><input></td><td>1</td>
+    </tr>
+    <tr>
+      <td><input></td><td><input></td><td>4</td><td><input></td>
+    </tr>
+  </table>
+
+  <button onclick="checkSudoku()">Проверить</button>
+  <p id="sudokuMsg"></p>
+  <button onclick="back()">Назад</button>
+</div>
+
+<!-- ИГРА 3: ВЕСЫ -->
+<div id="scaleScreen" class="screen">
+  <h2>Кто тяжелее?</h2>
+  <p>🐢 тяжелее 🐰</p>
+  <p>🐘 тяжелее 🐢</p>
+  <p>🐰 тяжелее 🐦</p>
+
+  <h3>Выбери самый тяжёлый:</h3>
+
+  <span class="item" onclick="chooseWeight('turtle')">🐢</span>
+  <span class="item" onclick="chooseWeight('elephant')">🐘</span>
+  <span class="item" onclick="chooseWeight('rabbit')">🐰</span>
+  <span class="item" onclick="chooseWeight('bird')">🐦</span>
+
+  <p id="weightMsg"></p>
+  <button onclick="back()">Назад</button>
+</div>
+
+<script>
+/* ========= МЕНЮ ========= */
+function openGame(id) {
+  document.querySelectorAll(".screen").forEach(s => s.style.display = "none");
+  document.getElementById(id).style.display = "block";
+}
+function back() {
+  document.querySelectorAll(".screen").forEach(s => s.style.display = "none");
+  document.getElementById("menu").style.display = "block";
+}
+
+/* ========= ЛАБИРИНТ ========= */
+
+const map = [
+  [0,1,0,0,0,1,0,0,0,0],
+  [0,1,0,1,0,1,0,1,1,0],
+  [0,0,0,1,0,0,0,1,0,0],
+  [1,1,0,1,1,1,0,1,0,1],
+  [0,0,0,0,0,0,0,1,0,0],
+  [0,1,1,1,1,1,0,1,1,0],
+  [0,0,0,0,0,1,0,0,0,0],
+  [1,1,1,1,0,1,1,1,1,0],
+  [0,0,0,1,0,0,0,0,1,0],
+  [0,1,0,1,0,1,0,0,0,0]
+];
+
+const maze = document.getElementById("maze");
+let player = { x: 0, y: 0 };
+const exitPos = { x: 9, y: 9 };
+
+function drawMaze() {
+  maze.innerHTML = "";
+  for (let y = 0; y < 10; y++) {
+    for (let x = 0; x < 10; x++) {
+      const d = document.createElement("div");
+      d.className = "cell";
+      if (map[y][x] === 1) d.classList.add("wall");
+      if (player.x === x && player.y === y) d.classList.add("player");
+      if (exitPos.x === x && exitPos.y === y) d.classList.add("exit");
+      maze.appendChild(d);
+    }
+  }
+}
+drawMaze();
+
+function move(dir) {
+  let nx = player.x, ny = player.y;
+  if (dir === 'up') ny--;
+  if (dir === 'down') ny++;
+  if (dir === 'left') nx--;
+  if (dir === 'right') nx++;
+
+  if (map[ny]?.[nx] === 0) {
+    player.x = nx;
+    player.y = ny;
+    drawMaze();
+  }
+
+  if (player.x === exitPos.x && player.y === exitPos.y)
+    mazeMsg.textContent = "🎉 Ты нашёл выход!";
+}
+
+/* ========= СУДОКУ ========= */
+function checkSudoku() {
+  const rows = document.querySelectorAll("#sudokuScreen tr");
+  let grid = [];
+
+  rows.forEach(r => {
+    const cells = [...r.children].map(c => c.textContent || c.firstChild.value);
+    grid.push(cells.map(Number));
+  });
+
+  for (let i = 0; i < 4; i++) {
+    let row = new Set(grid[i]);
+    let col = new Set([grid[0][i], grid[1][i], grid[2][i], grid[3][i]]);
+    if (row.size < 4 || col.size < 4) {
+      sudokuMsg.textContent = "❌ Есть повторения!";
+      return;
+    }
+  }
+  sudokuMsg.textContent = "✅ Правильно!";
+}
+
+/* ========= ВЕСЫ ========= */
+function chooseWeight(animal) {
+  if (animal === 'elephant') {
+    weightMsg.textContent = "🎉 Правильно! Слон самый тяжёлый!";
+  } else {
+    weightMsg.textContent = "❌ Неправильно! Подумай ещё.";
+  }
+}
+</script>
+
+</body>
+</html>
